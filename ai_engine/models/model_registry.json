@@ -1,0 +1,61 @@
+{
+  "trained_at": "2026-12-04T07:21:36.440603+00:00",
+  "model_version": "1.0.0",
+  "models": {
+    "expense_classifier": {
+      "model_name": "expense_classifier",
+      "model_version": "1.0.0",
+      "dataset": "synthetic_expense_corpus",
+      "train_samples": 300,
+      "test_samples": 100,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "macro_precision": 1.0,
+      "macro_recall": 1.0,
+      "categories": [
+        "Business Supplies",
+        "Education",
+        "Food",
+        "Healthcare",
+        "Rent",
+        "Shopping",
+        "Transport",
+        "Utilities"
+      ]
+    },
+    "spending_anomaly_detector": {
+      "model_name": "spending_anomaly_detector",
+      "model_version": "1.0.0",
+      "dataset": "synthetic_daily_spending",
+      "train_days": 84,
+      "test_days": 36,
+      "precision": 0.5,
+      "recall": 1.0,
+      "f1": 0.6667,
+      "note": "Flags unusual spending for human review only; never labels fraud."
+    },
+    "expense_forecaster": {
+      "model_name": "expense_forecaster",
+      "model_version": "1.0.0",
+      "dataset": "synthetic_daily_spending",
+      "cv_splits": 4,
+      "mae_minor": 17715.69,
+      "rmse_minor": 38439.25,
+      "baseline_moving_avg_mae_minor": 19955.97,
+      "feature_columns": [
+        "day_of_week",
+        "is_weekend",
+        "lag_1",
+        "lag_7",
+        "rolling_mean_7",
+        "rolling_std_7"
+      ]
+    }
+  },
+  "limitations": [
+    "Models are trained on synthetic transaction templates; accuracy on real unseen merchant slang requires user review and feedback.",
+    "Forecasting requires at least 14 calendar days of recorded history; shorter histories return an insufficient-data notice.",
+    "Anomaly detection flags statistical outliers for user review only and does not determine fraud.",
+    "All insights are informational decision-support tools and must not be used for automated credit or lending decisions."
+  ]
+}
