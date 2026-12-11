@@ -20,6 +20,7 @@ function renderAtRoute(initialPath: string) {
 describe("Web App & Financial Modules", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
     window.sessionStorage.clear();
   });
 
@@ -147,5 +148,17 @@ describe("Web App & Financial Modules", () => {
     expect(buildWsUrl("transactions", "t1")).toBe(
       "ws://127.0.0.1:8081/api/v1/ws/transactions?ticket=t1"
     );
+  });
+
+  it("renders Login with Google option on both /login and /register pages", () => {
+    vi.stubEnv("VITE_GOOGLE_CLIENT_ID", "");
+    renderAtRoute("/login");
+    const loginGoogleBtn = screen.getByRole("button", { name: "Login with Google" });
+    expect(loginGoogleBtn).toBeInTheDocument();
+    fireEvent.click(loginGoogleBtn);
+    expect(screen.getByText(/VITE_GOOGLE_CLIENT_ID/)).toBeInTheDocument();
+
+    renderAtRoute("/register");
+    expect(screen.getAllByRole("button", { name: "Login with Google" }).length).toBeGreaterThan(0);
   });
 });

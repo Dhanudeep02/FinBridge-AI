@@ -47,6 +47,7 @@ class Settings(BaseSettings):
     refresh_token_expire_days: int = 14
     invite_token_expire_hours: int = 72
     payment_webhook_secret: str | None = Field(default=None)
+    google_client_id: str | None = Field(default=None)
 
     cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: [

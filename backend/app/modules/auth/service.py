@@ -15,8 +15,14 @@ from app.core.security import (
     hash_token,
     verify_password,
 )
+from app.modules.auth.google_oidc import verify_google_id_token
 from app.modules.auth.models import AuditLog, RefreshToken
-from app.modules.auth.schemas import AuthTokenResponse, LoginRequest, RegisterRequest
+from app.modules.auth.schemas import (
+    AuthTokenResponse,
+    GoogleAuthRequest,
+    LoginRequest,
+    RegisterRequest,
+)
 from app.modules.users.models import User
 from app.modules.users.schemas import UserResponse
 
@@ -141,6 +147,54 @@ def login_user(db: Session, payload: LoginRequest) -> AuthTokenResponse:
     tokens = _issue_session_tokens(db, user)
     db.commit()
     logger.info("Authenticated user_id=%s", user.id)
+    return tokens
+
+
+def authenticate_with_google(db: Session, payload: GoogleAuthRequest) -> AuthTokenResponse:
+    """Authenticate or auto-register a verified Google user and issue session tokens."""
+    client_id = get_settings().google_client_id
+    if not client_id or not client_id.strip():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Google sign-in is not configured on the server (set GOOGLE_CLIENT_ID).",
+        )
+
+    claims = verify_google_id_token(payload.id_token, client_id=client_id)
+    user = db.query(User).filter(User.email == claims.email).first()
+
+    if user is None:
+        user = User(
+            full_name=claims.full_name,
+            email=claims.email,
+            # Random high-entropy password hash prevents password login unless explicitly reset.
+            password_hash=hash_password(generate_opaque_token()),
+            phone=None,
+            preferred_language=payload.preferred_language,
+            platform_role="user",
+            is_active=True,
+        )
+        db.add(user)
+        db.flush()
+        audit_action = "auth.google_register"
+    else:
+        if not user.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="User account is deactivated.",
+            )
+        audit_action = "auth.google_login"
+
+    record_audit_log(
+        db,
+        action=audit_action,
+        entity_type="user",
+        actor_user_id=user.id,
+        entity_id=user.id,
+    )
+    tokens = _issue_session_tokens(db, user)
+    db.commit()
+    db.refresh(user)
+    logger.info("Authenticated Google user_id=%s action=%s", user.id, audit_action)
     return tokens
 
 

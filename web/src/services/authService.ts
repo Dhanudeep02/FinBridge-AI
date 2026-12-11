@@ -32,6 +32,13 @@ export const authService = {
     return requestJson<AuthTokenResponse>("/auth/login", { method: "POST", body: input });
   },
 
+  loginWithGoogle(input: {
+    id_token: string;
+    preferred_language?: SupportedLanguage;
+  }): Promise<AuthTokenResponse> {
+    return requestJson<AuthTokenResponse>("/auth/google", { method: "POST", body: input });
+  },
+
   refresh(refreshToken: string): Promise<AuthTokenResponse> {
     return requestJson<AuthTokenResponse>("/auth/refresh", {
       method: "POST",

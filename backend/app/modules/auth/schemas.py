@@ -53,6 +53,15 @@ class LoginRequest(BaseModel):
         return str(value).strip().lower()
 
 
+class GoogleAuthRequest(BaseModel):
+    """Google Identity Services ID token exchange request."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id_token: str = Field(min_length=20, max_length=8192)
+    preferred_language: SupportedLanguage = "en"
+
+
 class RefreshRequest(BaseModel):
     """Refresh token rotation request."""
 

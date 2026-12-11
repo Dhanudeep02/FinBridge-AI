@@ -145,3 +145,79 @@ def test_profile_and_language_update(client: TestClient) -> None:
     assert lang.status_code == 200
     assert lang.json()["preferred_language"] == "te"
 
+
+def test_google_login_verification_and_unconfigured_guard(
+    client: TestClient,
+    monkeypatch,
+) -> None:
+    from app.core.config import get_settings
+
+    # Returns 503 cleanly when GOOGLE_CLIENT_ID is not configured.
+    no_cfg = client.post(
+        "/api/v1/auth/google",
+        json={"id_token": "x" * 30},
+    )
+    assert no_cfg.status_code == 503
+
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "test-google-client-id.apps.googleusercontent.com")
+    get_settings.cache_clear()
+
+    now_ts = 4_102_444_800  # 2100-01-01T00:00:00Z
+    mock_claims = {
+        "sub": "google-sub-123",
+        "aud": "test-google-client-id.apps.googleusercontent.com",
+        "iss": "https://accounts.google.com",
+        "email": "GoogleUser@Example.com",
+        "email_verified": "true",
+        "name": "Meera Reddy",
+        "exp": str(now_ts),
+    }
+    monkeypatch.setattr(
+        "app.modules.auth.google_oidc._fetch_google_tokeninfo",
+        lambda _tok: dict(mock_claims),
+    )
+
+    res = client.post(
+        "/api/v1/auth/google",
+        json={"id_token": "valid.google.id.token.string", "preferred_language": "hi"},
+    )
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["user"]["email"] == "googleuser@example.com"
+    assert body["user"]["full_name"] == "Meera Reddy"
+    assert body["user"]["preferred_language"] == "hi"
+    assert "password_hash" not in body["user"]
+
+    # Second Google sign-in reuses existing user cleanly.
+    res2 = client.post("/api/v1/auth/google", json={"id_token": "valid.google.id.token.string"})
+    assert res2.status_code == 200
+    assert res2.json()["user"]["id"] == body["user"]["id"]
+
+    # Unverified Google email must be rejected (401).
+    monkeypatch.setattr(
+        "app.modules.auth.google_oidc._fetch_google_tokeninfo",
+        lambda _tok: {**mock_claims, "email_verified": "false"},
+    )
+    assert (
+        client.post(
+            "/api/v1/auth/google",
+            json={"id_token": "unverified.google.id.token"},
+        ).status_code
+        == 401
+    )
+
+    # Audience mismatch must be rejected (401).
+    monkeypatch.setattr(
+        "app.modules.auth.google_oidc._fetch_google_tokeninfo",
+        lambda _tok: {**mock_claims, "aud": "wrong-client-id.apps.googleusercontent.com"},
+    )
+    assert (
+        client.post(
+            "/api/v1/auth/google",
+            json={"id_token": "wrongaud.google.id.token"},
+        ).status_code
+        == 401
+    )
+    get_settings.cache_clear()
+
+

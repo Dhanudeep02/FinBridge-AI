@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { GoogleSignInButton } from "../components/auth/GoogleSignInButton";
 import { Card } from "../components/common/Card";
 import { useAuth } from "../context/AuthContext";
 
@@ -69,6 +70,12 @@ export function LoginPage() {
             {submitting ? "Signing in..." : "Login"}
           </button>
         </form>
+
+        <GoogleSignInButton
+          mode="login"
+          onSuccess={() => navigate(redirectTo, { replace: true })}
+          onError={setError}
+        />
 
         <p className="fb-helper-text">
           New to FinBridge AI? <Link to="/register">Create an account</Link>

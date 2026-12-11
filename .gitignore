@@ -3,11 +3,18 @@
 .env.*
 !.env.example
 !**/.env.example
+!**/.env.production.example
 .env.local
 .env.*.local
 backend/.env
 web/.env
+web/.env.production
 mobile/.env
+
+# Firebase CLI caches & logs
+.firebase/
+firebase-debug.log*
+ui-debug.log*
 
 # Python
 __pycache__/

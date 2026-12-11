@@ -719,6 +719,69 @@ body {
   gap: 0.45rem;
 }
 
+.fb-auth-oauth-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+
+.fb-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #64748b;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+}
+
+.fb-auth-divider::before,
+.fb-auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #e2e8f0;
+}
+
+.fb-google-gis-host {
+  display: flex;
+  justify-content: center;
+}
+
+.fb-google-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.6rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.94rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fb-google-btn:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.fb-google-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.fb-google-icon {
+  flex-shrink: 0;
+}
+
+.fb-oauth-note {
+  margin-top: 0;
+}
+
 html[data-text-scale="large"] {
   font-size: 18px;
 }

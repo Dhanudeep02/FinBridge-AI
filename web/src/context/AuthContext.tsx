@@ -8,7 +8,12 @@ import {
   type ReactNode,
 } from "react";
 import { authService, type LoginInput, type RegisterInput } from "../services/authService";
-import type { AuthTokenResponse, MembershipSummary, UserProfile } from "../types/auth";
+import type {
+  AuthTokenResponse,
+  MembershipSummary,
+  SupportedLanguage,
+  UserProfile,
+} from "../types/auth";
 
 const ACCESS_KEY = "finbridge.access_token";
 const REFRESH_KEY = "finbridge.refresh_token";
@@ -22,6 +27,7 @@ interface AuthContextValue {
   loading: boolean;
   isAuthenticated: boolean;
   login: (input: LoginInput) => Promise<void>;
+  loginWithGoogle: (idToken: string, preferredLanguage?: SupportedLanguage) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -124,6 +130,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [persistSession]
   );
 
+  const loginWithGoogle = useCallback(
+    async (idToken: string, preferredLanguage: SupportedLanguage = "en") => {
+      const tokens = await authService.loginWithGoogle({
+        id_token: idToken,
+        preferred_language: preferredLanguage,
+      });
+      persistSession(tokens);
+      const me = await authService.getMe(tokens.access_token);
+      setUser(me.user);
+      setMemberships(me.memberships);
+    },
+    [persistSession]
+  );
+
   const register = useCallback(
     async (input: RegisterInput) => {
       const tokens = await authService.register(input);
@@ -156,11 +176,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       isAuthenticated: Boolean(user && accessToken),
       login,
+      loginWithGoogle,
       register,
       logout,
       refreshProfile,
     }),
-    [user, memberships, activeOrgId, accessToken, loading, login, register, logout, refreshProfile]
+    [
+      user,
+      memberships,
+      activeOrgId,
+      accessToken,
+      loading,
+      login,
+      loginWithGoogle,
+      register,
+      logout,
+      refreshProfile,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

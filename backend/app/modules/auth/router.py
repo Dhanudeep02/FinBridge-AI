@@ -8,6 +8,7 @@ from app.modules.auth.dependencies import get_current_user
 from app.modules.auth.schemas import (
     AuthTokenResponse,
     CurrentUserResponse,
+    GoogleAuthRequest,
     LoginRequest,
     LogoutRequest,
     MembershipSummary,
@@ -15,6 +16,7 @@ from app.modules.auth.schemas import (
     RegisterRequest,
 )
 from app.modules.auth.service import (
+    authenticate_with_google,
     login_user,
     logout_user,
     refresh_user_session,
@@ -42,6 +44,15 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> AuthTok
 def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthTokenResponse:
     """Authenticate email and password and return access + refresh tokens."""
     return login_user(db, payload)
+
+
+@router.post("/google", response_model=AuthTokenResponse)
+def google_login(
+    payload: GoogleAuthRequest,
+    db: Session = Depends(get_db),
+) -> AuthTokenResponse:
+    """Verify Google OIDC ID token and sign in or create the matching FinBridge account."""
+    return authenticate_with_google(db, payload)
 
 
 @router.post("/refresh", response_model=AuthTokenResponse)

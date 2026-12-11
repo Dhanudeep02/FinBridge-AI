@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { GoogleSignInButton } from "../components/auth/GoogleSignInButton";
 import { Card } from "../components/common/Card";
 import { useAuth } from "../context/AuthContext";
 import type { SupportedLanguage } from "../types/auth";
@@ -109,6 +110,13 @@ export function RegisterPage() {
             {submitting ? "Creating account..." : "Register"}
           </button>
         </form>
+
+        <GoogleSignInButton
+          mode="register"
+          preferredLanguage={preferredLanguage}
+          onSuccess={() => navigate("/profile", { replace: true })}
+          onError={setError}
+        />
 
         <p className="fb-helper-text">
           Already registered? <Link to="/login">Sign in</Link>

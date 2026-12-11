@@ -6,7 +6,7 @@ Deploy **FinBridge AI** completely at zero cost using:
 |---|---|---|
 | **PostgreSQL Database** | **Supabase** | Managed PostgreSQL 15/16 + connection pooling |
 | **FastAPI Backend + AI/ML** | **Render** | Managed Python Web Service via `render.yaml` |
-| **React + Vite Web App** | **Cloudflare Pages** | Static SPA CDN hosting with `_redirects` fallback |
+| **React + Vite Web App** | **Firebase Hosting (Spark)** or Cloudflare Pages | Static SPA CDN hosting (`firebase.json` / `_redirects` fallback) |
 | **Mobile App** | **Expo / EAS** | Free Expo Go testing & free-tier EAS APK preview builds |
 
 ---
@@ -64,7 +64,35 @@ Deploy **FinBridge AI** completely at zero cost using:
 
 ---
 
-## 4. Cloudflare Pages Web Frontend Deployment
+## 4. Web Frontend Deployment (Firebase Hosting Spark Plan or Cloudflare Pages)
+
+### Option A — Firebase Hosting (Free Spark Plan, No Credit Card)
+`firebase.json` is already configured at the repository root (`"public": "web/dist"` with SPA rewrite `** -> /index.html`).
+*(Note: Firebase Spark Plan hosts static web UI at zero cost without billing; keep the Python FastAPI backend on Render Free Tier since Firebase Functions/Cloud Run require the Blaze billing plan.)*
+
+1. Create a free Firebase project (one-time) or bind an existing FinBridge Firebase project:
+   ```powershell
+   cd E:\FinBridge-AI
+   firebase login
+   firebase projects:create finbridge-ai-app --display-name "FinBridge AI"
+   firebase use finbridge-ai-app --add
+   ```
+2. Build the production Web bundle pointing to your **live Render HTTPS URL** (`web/.env.production` takes precedence over local `web/.env` when running `vite build`):
+   ```powershell
+   Copy-Item web\.env.production.example web\.env.production
+   # Edit web/.env.production -> set VITE_API_BASE_URL=https://<your-render-service>.onrender.com/api/v1
+   # and VITE_GOOGLE_CLIENT_ID=<YOUR_CLIENT_ID>.apps.googleusercontent.com
+   npm --prefix web run build
+   ```
+3. Deploy static assets to Firebase Hosting:
+   ```powershell
+   firebase deploy --only hosting
+   ```
+4. Add your live Firebase Hosting URLs (`https://<project-id>.web.app,https://<project-id>.firebaseapp.com`) to:
+   - **Render -> Environment -> `CORS_ORIGINS`** (exact origins, no trailing `/`)
+   - **Google Cloud Console -> OAuth Web Client ID -> Authorized JavaScript origins** (if using Login with Google).
+
+### Option B — Cloudflare Pages
 
 1. Sign in to **Cloudflare Dashboard** -> **Workers & Pages -> Create -> Pages -> Connect to Git**.
 2. Select your private `FinBridge-AI` repository (`main` branch).
@@ -166,6 +194,8 @@ Deploy **FinBridge AI** completely at zero cost using:
 - **Supabase Free Tier**:
   - **500 MB database storage** limit and **2 free active projects** limit.
   - Projects pause automatically after **7 consecutive days of database inactivity** (unpause from Supabase Dashboard 5 minutes before any viva/demo).
+- **Firebase Hosting Free Spark Plan**:
+  - **10 GB** storage and **360 MB/day** free outbound transfer; no credit card required for static web hosting (`firebase.json`). Python FastAPI/AI backend must remain on Render Free Tier unless upgrading Firebase to Blaze billing.
 - **Cloudflare Pages Free Tier**:
   - Unlimited bandwidth for static assets, **500 builds/month**, and 1 concurrent build at a time.
 - **Expo / EAS Free Tier**:
